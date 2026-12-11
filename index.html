@@ -1,583 +1,1201 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>혈당케어 노트 - 매일 혈당 기록 & 추이 분석</title>
+    
+    <!-- 모바일 웹 앱 (PWA) 설정 및 홈 화면 아이콘 메타 태그 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="혈당노트">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0d9488">
+    
+    <!-- 인라인 SVG 앱 아이콘 (iOS & Android 홈 화면용) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230d9488'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpath d='M90 36 C90 36 52 80 52 108 C52 129 69 146 90 146 C111 146 128 129 128 108 C128 80 90 36 90 36 Z' fill='%23ffffff'/%3E%3Cpath d='M72 108 L85 108 L90 94 L97 120 L103 108 L112 108' stroke='%230d9488' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230d9488'/%3E%3Cpath d='M90 36 C90 36 52 80 52 108 C52 129 69 146 90 146 C111 146 128 129 128 108 C128 80 90 36 90 36 Z' fill='%23ffffff'/%3E%3C/svg%3E">
 
-    
-aa
-    
-    <title>Hexo</title>
-    
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    
-    <meta property="og:type" content="website">
-<meta property="og:title" content="Hexo">
-<meta property="og:url" content="http://example.com/index.html">
-<meta property="og:site_name" content="Hexo">
-<meta property="og:locale" content="en_US">
-<meta property="article:author" content="John Doe">
-<meta name="twitter:card" content="summary">
-    
+    <!-- Web App Manifest (Data URI) -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%ED%98%88%EB%8B%B9%EC%BC%80%EC%96%B4%20%EB%85%B8%ED%8A%B8%22%2C%22short_name%22%3A%22%ED%98%88%EB%8B%B9%EB%85%B8%ED%8A%B8%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230d9488%22%2C%22start_url%22%3A%22.%22%7D">
 
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-        <link rel="alternate" href="/" title="Hexo" type="application/atom+xml" />
+    <!-- Chart.js & Annotation Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                        num: ['Inter', '"Noto Sans KR"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
 
-    
-<link rel="stylesheet" href="/libs/font-awesome/css/font-awesome.min.css">
+    <style>
+        /* 모바일 앱 느낌을 위한 기본 스타일 보완 */
+        body {
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* 스크롤바 숨김 처리 (가로 필터 스크롤용) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 숫자 입력 화살표 제거 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        /* 부드러운 탭 전환 애니메이션 */
+        .tab-content {
+            animation: fadeIn 0.22s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex justify-center min-h-screen">
 
-    
-<link rel="stylesheet" href="/libs/titillium-web/styles.css">
-
-    
-<link rel="stylesheet" href="/libs/source-code-pro/styles.css">
-
-
-    
-<link rel="stylesheet" href="/css/style.css">
-
-
-    
-<script src="/libs/jquery/3.5.0/jquery.min.js"></script>
-
-    
-    
+    <!-- 모바일 앱 컨테이너 (데스크톱에서는 중앙 480px 앱 프레임으로 표시) -->
+    <div class="w-full max-w-[480px] bg-slate-50 min-h-screen shadow-xl flex flex-col relative pb-24 border-x border-slate-200/70">
         
-<link rel="stylesheet" href="/libs/lightgallery/css/lightgallery.min.css">
-
-    
-    
-        
-<link rel="stylesheet" href="/libs/justified-gallery/justifiedGallery.min.css">
-
-    
-    
-    
-    
-
-
-<meta name="generator" content="Hexo 5.3.0"></head>
-
-<body>
-    <div id="wrap">
-        <header id="header">
-    <div id="header-outer" class="outer">
-        <div class="container">
-            <div class="container-inner">
-                <div id="header-title">
-                    <h1 class="logo-wrap">
-                        <a href="/" class="logo"></a>
-                    </h1>
-                    
+        <!-- 상단 헤더 -->
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-sm shadow-teal-500/20">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                    </svg>
                 </div>
-                <div id="header-inner" class="nav-container">
-                    <a id="main-nav-toggle" class="nav-icon fa fa-bars"></a>
-                    <div class="nav-container-inner">
-                        <ul id="main-nav">
-                            
-                                <li class="main-nav-list-item" >
-                                    <a class="main-nav-list-link" href="/">Home</a>
-                                </li>
-                            
-                                    
-                                
-                                <li class="main-nav-list-item" >
-                                    <a class="main-nav-list-link" href="/about/index.html">About</a>
-                                </li>
-                            
-                        </ul>
-                        <nav id="sub-nav">
-                            <div id="search-form-wrap">
+                <div>
+                    <h1 class="text-base font-bold text-slate-900 leading-tight">혈당케어 노트</h1>
+                    <p class="text-[11px] text-slate-500" id="headerDateText">오늘도 건강한 하루 되세요</p>
+                </div>
+            </div>
+            
+            <!-- 홈 화면 아이콘 추가 안내 버튼 -->
+            <button onclick="openInstallModal()" class="flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 active:scale-95 transition text-teal-700 text-xs font-semibold px-3 py-2 rounded-full border border-teal-200/80">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                <span>앱 아이콘 추가</span>
+            </button>
+        </header>
 
-    <form class="search-form">
-        <input type="text" class="ins-search-input search-form-input" placeholder="Search" />
-        <button type="submit" class="search-form-submit"></button>
-    </form>
-    <div class="ins-search">
-    <div class="ins-search-mask"></div>
-    <div class="ins-search-container">
-        <div class="ins-input-wrapper">
-            <input type="text" class="ins-search-input" placeholder="Type something..." />
-            <span class="ins-close ins-selectable"><i class="fa fa-times-circle"></i></span>
-        </div>
-        <div class="ins-section-wrapper">
-            <div class="ins-section-container"></div>
-        </div>
-    </div>
-</div>
-<script>
-(function (window) {
-    var INSIGHT_CONFIG = {
-        TRANSLATION: {
-            POSTS: 'Posts',
-            PAGES: 'Pages',
-            CATEGORIES: 'Categories',
-            TAGS: 'Tags',
-            UNTITLED: '(Untitled)',
-        },
-        ROOT_URL: '/',
-        CONTENT_URL: '/content.json',
-    };
-    window.INSIGHT_CONFIG = INSIGHT_CONFIG;
-})(window);
-</script>
+        <!-- 상단 핵심 요약 KPI 카드 (모든 탭에서 핵심 상태 확인 가능) -->
+        <section class="px-4 pt-4">
+            <div class="grid grid-cols-3 gap-2.5">
+                <!-- 최근 혈당 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/70 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-400 block">최근 측정</span>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="kpiLatestValue" class="font-num text-xl font-extrabold text-slate-900">--</span>
+                        <span class="text-[10px] text-slate-400">mg/dL</span>
+                    </div>
+                    <span id="kpiLatestTag" class="mt-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">기록 없음</span>
+                </div>
 
-<script src="/js/insight.js"></script>
+                <!-- 7일 평균 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/70 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-400 block">7일 평균</span>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="kpiAvgValue" class="font-num text-xl font-extrabold text-teal-600">--</span>
+                        <span class="text-[10px] text-slate-400">mg/dL</span>
+                    </div>
+                    <span id="kpiAvgCount" class="mt-1 inline-block text-[10px] text-slate-400">총 0회 측정</span>
+                </div>
 
+                <!-- 정상 범위 비율 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/70 shadow-sm">
+                    <span class="text-[11px] font-medium text-slate-400 block">정상 범위율</span>
+                    <div class="mt-1 flex items-baseline gap-0.5">
+                        <span id="kpiInRangeValue" class="font-num text-xl font-extrabold text-emerald-600">--</span>
+                        <span class="text-xs font-bold text-emerald-600">%</span>
+                    </div>
+                    <span class="mt-1 inline-block text-[10px] text-slate-400">목표 범위 내</span>
+                </div>
+            </div>
+        </section>
 
-</div>
-                        </nav>
+        <!-- 메인 콘텐츠 영역 (탭 전환) -->
+        <main class="flex-1 px-4 pt-4">
+            
+            <!-- ==================== 탭 1: 추이 그래프 (기본 메인 화면 또는 빠른 전환) ==================== -->
+            <div id="tab-chart" class="tab-content space-y-4">
+                
+                <!-- 추이 차트 카드 -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">혈당 변화 추이</h2>
+                            <p class="text-[11px] text-slate-400">녹색 점선 영역(70~140)은 일반 목표 범위입니다</p>
+                        </div>
+                        <!-- 기간 선택 필터 -->
+                        <div class="flex bg-slate-100 p-0.5 rounded-xl text-xs font-semibold">
+                            <button onclick="setChartDays(7)" id="btn-days-7" class="px-2.5 py-1 rounded-lg bg-white text-teal-700 shadow-xs transition">7일</button>
+                            <button onclick="setChartDays(30)" id="btn-days-30" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition">30일</button>
+                            <button onclick="setChartDays(0)" id="btn-days-0" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition">전체</button>
+                        </div>
+                    </div>
+
+                    <!-- 측정 시점 태그 필터 -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-1">
+                        <button onclick="setChartTag('전체')" data-chart-tag="전체" class="chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-teal-600 text-white transition">전체 시점</button>
+                        <button onclick="setChartTag('공복')" data-chart-tag="공복" class="chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">공복</button>
+                        <button onclick="setChartTag('식전')" data-chart-tag="식전" class="chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">식전</button>
+                        <button onclick="setChartTag('식후 2시간')" data-chart-tag="식후 2시간" class="chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">식후 2시간</button>
+                        <button onclick="setChartTag('취침 전')" data-chart-tag="취침 전" class="chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">취침 전</button>
+                    </div>
+
+                    <!-- 캔버스 차트 영역 -->
+                    <div class="relative w-full h-60">
+                        <canvas id="glucoseChart"></canvas>
+                        <div id="emptyChartMessage" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center bg-white/90">
+                            <p class="text-sm font-semibold text-slate-500">해당 조건의 혈당 기록이 없습니다</p>
+                            <button onclick="switchTab('record')" class="mt-2 text-xs font-bold text-teal-600 underline">첫 혈당 기록하러 가기</button>
+                        </div>
+                    </div>
+
+                    <!-- 범례 안내 -->
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>저혈당 (&lt;70)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>정상 범위</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>주의</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>높음</span>
+                    </div>
+                </div>
+
+                <!-- 오늘의 빠른 기록 유도 배너 -->
+                <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-2xl p-4 text-white shadow-md shadow-teal-600/15 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-teal-100 font-medium">오늘 혈당을 측정하셨나요?</p>
+                        <h3 class="text-sm font-bold mt-0.5">터치 한 번으로 간편하게 기록하세요</h3>
+                    </div>
+                    <button onclick="switchTab('record')" class="bg-white text-teal-700 font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition shrink-0">
+                        + 혈당 입력
+                    </button>
+                </div>
+
+                <!-- 최근 기록 미리보기 (3개) -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-900">최근 기록 요약</h3>
+                        <button onclick="switchTab('history')" class="text-xs font-semibold text-teal-600 hover:underline">전체보기 &rarr;</button>
+                    </div>
+                    <div id="recentPreviewList" class="space-y-2.5">
+                        <!-- JS로 렌더링 -->
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-</header>
 
-        <div class="container">
-            <div class="main-body container-inner">
-                <div class="main-body-inner">
-                    <section id="main">
-                        <div class="main-body-header">
-    <h1 class="header">
-    
-    <em class="page-title-link" data-url="home">Home</em>
-    </h1>
-</div>
+            <!-- ==================== 탭 2: 매일 혈당 입력하기 ==================== -->
+            <div id="tab-record" class="tab-content hidden space-y-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-slate-900" id="formTitle">새 혈당 기록하기</h2>
+                        <button type="button" onclick="resetFormToNow()" class="text-xs font-semibold text-teal-600 bg-teal-50 px-2.5 py-1 rounded-lg">현재 시각으로</button>
+                    </div>
 
-                        <div class="main-body-content">
-                            
+                    <form id="glucoseForm" onsubmit="handleSaveRecord(event)" class="space-y-5">
+                        <input type="hidden" id="editRecordId" value="">
 
-    
-    
-        
-        
-        <section class="archives-wrap">
-            <div class="archive-year-wrap">
-                <a href="/archives/2021" class="archive-year"><i class="icon fa fa-calendar-o"></i>2021</a>
-            </div>
-            <div class="archives">
-    
-    
-    
-        <div class="article-row">
-    
-        <article class="article article-summary">
-    <div class="article-summary-inner">
-        
-        <a href="/2021/01/31/20210131/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/stained.jpg)" alt="Humeun" class="thumbnail-image"></span>
-    
-    
-        
-<span class="comment-counter">
-    <i class="fa fa-comments-o"></i>
-    
-        <span class="disqus-comment-count" data-disqus-identifier="" data-disqus-url="http://example.com/2021/01/31/20210131/">0</span>
-    
-</span>
-
-
-    
-</a>
-
-        
-        <div class="article-meta">
-            <div class="category">
-            
-            </div>
-            <div class="date"><time datetime="2021-01-31T05:53:13.000Z" itemprop="datePublished">2021-01-31</time></div>
-        </div>
-        
-    
-        <h1 class="article-title" itemprop="name">
-        <a href="/2021/01/31/20210131/">Humeun</a>
-        </h1>
-    
-
-        <p class="article-excerpt">
-            vim Editor date: 2021-01-31 05:53:13
-        </p>
-    </div>
-</article>
-    
-
-    
-    
-    
-    
-        <article class="article article-summary">
-    <div class="article-summary-inner">
-        
-        <a href="/2021/01/27/hello/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/hueman.jpg)" alt="Hello" class="thumbnail-image"></span>
-    
-    
-        
-<span class="comment-counter">
-    <i class="fa fa-comments-o"></i>
-    
-        <span class="disqus-comment-count" data-disqus-identifier="" data-disqus-url="http://example.com/2021/01/27/hello/">0</span>
-    
-</span>
-
-
-    
-</a>
-
-        
-        <div class="article-meta">
-            <div class="category">
-            
-            </div>
-            <div class="date"><time datetime="2021-01-27T01:35:31.091Z" itemprop="datePublished">2021-01-27</time></div>
-        </div>
-        
-    
-        <h1 class="article-title" itemprop="name">
-        <a href="/2021/01/27/hello/">Hello</a>
-        </h1>
-    
-
-        <p class="article-excerpt">
-            Welcome to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub.
-Quick
-        </p>
-    </div>
-</article>
-    
-        </div>
-    
-
-    
-    
-    
-    
-        <div class="article-row">
-    
-        <article class="article article-summary">
-    <div class="article-summary-inner">
-        
-        <a href="/2021/01/27/hello-world/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/hueman.jpg)" alt="Hello World!!" class="thumbnail-image"></span>
-    
-    
-        
-<span class="comment-counter">
-    <i class="fa fa-comments-o"></i>
-    
-        <span class="disqus-comment-count" data-disqus-identifier="" data-disqus-url="http://example.com/2021/01/27/hello-world/">0</span>
-    
-</span>
-
-
-    
-</a>
-
-        
-        <div class="article-meta">
-            <div class="category">
-            
-            </div>
-            <div class="date"><time datetime="2021-01-27T01:21:20.095Z" itemprop="datePublished">2021-01-27</time></div>
-        </div>
-        
-    
-        <h1 class="article-title" itemprop="name">
-        <a href="/2021/01/27/hello-world/">Hello World!!</a>
-        </h1>
-    
-
-        <p class="article-excerpt">
-            Welcome to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub.
-Quick
-        </p>
-    </div>
-</article>
-    
-        </div>
-    
-
-
-    </div></section>
-
-
-
+                        <!-- 1. 혈당 수치 입력 (가장 크고 터치하기 쉽게) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="glucoseValue" class="text-xs font-bold text-slate-700">혈당 수치 (mg/dL)</label>
+                                <span id="liveStatusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">수치를 입력하세요</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" id="glucoseValue" inputmode="numeric" min="20" max="600" required placeholder="예: 105"
+                                    oninput="updateLiveStatusPreview()"
+                                    class="w-full font-num text-3xl font-extrabold text-center text-slate-900 bg-slate-50 border-2 border-slate-200 focus:border-teal-500 focus:bg-white rounded-2xl py-4 px-4 outline-none transition">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">mg/dL</span>
+                            </div>
+                            <!-- 빠른 수치 미세조정 버튼 -->
+                            <div class="flex justify-center gap-2 mt-2">
+                                <button type="button" onclick="adjustGlucose(-10)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">-10</button>
+                                <button type="button" onclick="adjustGlucose(-1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">-1</button>
+                                <button type="button" onclick="adjustGlucose(1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">+1</button>
+                                <button type="button" onclick="adjustGlucose(10)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">+10</button>
+                            </div>
                         </div>
-                    </section>
-                    <aside id="sidebar">
-    <a class="sidebar-toggle" title="Expand Sidebar"><i class="toggle icon"></i></a>
-    <div class="sidebar-top">
-        <p>follow:</p>
-        <ul class="social-links">
-            
-                
-                <li>
-                    <a class="social-tooltip" title="twitter" href="/" target="_blank" rel="noopener">
-                        <i class="icon fa fa-twitter"></i>
-                    </a>
-                </li>
-                
-            
-                
-                <li>
-                    <a class="social-tooltip" title="facebook" href="/" target="_blank" rel="noopener">
-                        <i class="icon fa fa-facebook"></i>
-                    </a>
-                </li>
-                
-            
-                
-                <li>
-                    <a class="social-tooltip" title="stack-overflow" href="/" target="_blank" rel="noopener">
-                        <i class="icon fa fa-stack-overflow"></i>
-                    </a>
-                </li>
-                
-            
-                
-                <li>
-                    <a class="social-tooltip" title="github" href="https://github.com/ppoffice/hexo-theme-hueman" target="_blank" rel="noopener">
-                        <i class="icon fa fa-github"></i>
-                    </a>
-                </li>
-                
-            
-                
-                <li>
-                    <a class="social-tooltip" title="weibo" href="/" target="_blank" rel="noopener">
-                        <i class="icon fa fa-weibo"></i>
-                    </a>
-                </li>
-                
-            
-                
-                <li>
-                    <a class="social-tooltip" title="rss" href="/" target="_blank" rel="noopener">
-                        <i class="icon fa fa-rss"></i>
-                    </a>
-                </li>
-                
-            
-        </ul>
-    </div>
-    
-    <div class="widgets-container">
-        
-            
-                
 
-            
-                
-    <div class="widget-wrap">
-        <h3 class="widget-title">recents</h3>
-        <div class="widget">
-            <ul id="recent-post" class="">
-                
-                    <li>
-                        
-                        <div class="item-thumbnail">
-                            <a href="/2021/01/31/20210131/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/stained.jpg)" alt="Humeun" class="thumbnail-image"></span>
-    
-    
-</a>
-
+                        <!-- 2. 측정 시점 태그 선택 -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">측정 시점</label>
+                            <div class="grid grid-cols-3 gap-2" id="timingTagContainer">
+                                <button type="button" onclick="selectTimingTag('공복')" data-tag="공복" class="timing-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 border-teal-600 bg-teal-50 text-teal-700 transition">🌅 공복</button>
+                                <button type="button" onclick="selectTimingTag('식전')" data-tag="식전" class="timing-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">🍽️ 식전</button>
+                                <button type="button" onclick="selectTimingTag('식후 2시간')" data-tag="식후 2시간" class="timing-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">⏱️ 식후 2시간</button>
+                                <button type="button" onclick="selectTimingTag('취침 전')" data-tag="취침 전" class="timing-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">🌙 취침 전</button>
+                                <button type="button" onclick="selectTimingTag('기타')" data-tag="기타" class="timing-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">📝 기타</button>
+                            </div>
+                            <input type="hidden" id="selectedTiming" value="공복">
                         </div>
-                        
-                        <div class="item-inner">
-                            <p class="item-category"></p>
-                            <p class="item-title"><a href="/2021/01/31/20210131/" class="title">Humeun</a></p>
-                            <p class="item-date"><time datetime="2021-01-31T05:53:13.000Z" itemprop="datePublished">2021-01-31</time></p>
+
+                        <!-- 3. 날짜 및 시간 -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="recordDate" class="block text-xs font-bold text-slate-700 mb-1.5">측정 날짜</label>
+                                <input type="date" id="recordDate" required class="w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:border-teal-500 focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label for="recordTime" class="block text-xs font-bold text-slate-700 mb-1.5">측정 시간</label>
+                                <input type="time" id="recordTime" required class="w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:border-teal-500 focus:bg-white outline-none">
+                            </div>
                         </div>
-                    </li>
-                
-                    <li>
-                        
-                        <div class="item-thumbnail">
-                            <a href="/2021/01/27/hello/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/hueman.jpg)" alt="Hello" class="thumbnail-image"></span>
-    
-    
-</a>
 
+                        <!-- 4. 메모 (식단, 운동, 컨디션) -->
+                        <div>
+                            <label for="recordMemo" class="block text-xs font-bold text-slate-700 mb-1.5">메모 (선택사항)</label>
+                            <input type="text" id="recordMemo" maxlength="80" placeholder="예: 현미밥, 30분 산책, 컨디션 양호"
+                                class="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:border-teal-500 focus:bg-white outline-none">
+                            <!-- 자주 쓰는 메모 칩 -->
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                <button type="button" onclick="appendMemo('식단 조절')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-full">+ 식단 조절</button>
+                                <button type="button" onclick="appendMemo('걷기 30분')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-full">+ 걷기 30분</button>
+                                <button type="button" onclick="appendMemo('약 복용')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-full">+ 약 복용</button>
+                                <button type="button" onclick="appendMemo('과식함')" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-full">+ 과식함</button>
+                            </div>
                         </div>
-                        
-                        <div class="item-inner">
-                            <p class="item-category"></p>
-                            <p class="item-title"><a href="/2021/01/27/hello/" class="title">Hello</a></p>
-                            <p class="item-date"><time datetime="2021-01-27T01:35:31.091Z" itemprop="datePublished">2021-01-27</time></p>
+
+                        <!-- 저장 버튼 -->
+                        <div class="pt-1 flex gap-2">
+                            <button type="button" id="cancelEditBtn" onclick="cancelEdit()" class="hidden w-1/3 py-3.5 rounded-2xl bg-slate-200 text-slate-700 font-bold text-sm active:scale-98 transition">
+                                취소
+                            </button>
+                            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-base shadow-lg shadow-teal-600/20 active:scale-98 transition">
+                                기록 저장하기
+                            </button>
                         </div>
-                    </li>
-                
-                    <li>
-                        
-                        <div class="item-thumbnail">
-                            <a href="/2021/01/27/hello-world/" class="thumbnail">
-    
-    
-        <span style="background-image:url(/images/hueman.jpg)" alt="Hello World!!" class="thumbnail-image"></span>
-    
-    
-</a>
+                    </form>
+                </div>
 
-                        </div>
-                        
-                        <div class="item-inner">
-                            <p class="item-category"></p>
-                            <p class="item-title"><a href="/2021/01/27/hello-world/" class="title">Hello World!!</a></p>
-                            <p class="item-date"><time datetime="2021-01-27T01:21:20.095Z" itemprop="datePublished">2021-01-27</time></p>
-                        </div>
-                    </li>
-                
-            </ul>
-        </div>
-    </div>
-
-            
-                
-
-            
-                
-    <div class="widget-wrap widget-list">
-        <h3 class="widget-title">archives</h3>
-        <div class="widget">
-            <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2021/01/">January 2021</a><span class="archive-list-count">3</span></li></ul>
-        </div>
-    </div>
-
-
-            
-                
-
-            
-                
-
-            
-                
-    <div class="widget-wrap widget-list">
-        <h3 class="widget-title">links</h3>
-        <div class="widget">
-            <ul>
-                
-                    <li>
-                        <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a>
-                    </li>
-                
-            </ul>
-        </div>
-    </div>
-
-
-            
-        
-    </div>
-</aside>
-
+                <!-- 혈당 기준 안내 카드 -->
+                <div class="bg-slate-100/80 rounded-2xl p-4 border border-slate-200/70 text-xs text-slate-600 space-y-1.5">
+                    <p class="font-bold text-slate-700">💡 일반적인 혈당 목표 기준 안내</p>
+                    <p>• <span class="font-semibold text-slate-800">공복 / 식전:</span> 70 ~ 100 mg/dL (당뇨 관리 목표: 80~130)</p>
+                    <p>• <span class="font-semibold text-slate-800">식후 2시간:</span> 90 ~ 140 mg/dL (당뇨 관리 목표: 180 미만)</p>
+                    <p class="text-[11px] text-slate-400 pt-1">* 개인별 목표 혈당은 담당 의사의 권고에 따라 다를 수 있습니다.</p>
                 </div>
             </div>
-        </div>
-        <footer id="footer">
-    <div class="container">
-        <div class="container-inner">
-            <a id="back-to-top" href="javascript:;"><i class="icon fa fa-angle-up"></i></a>
-            <div class="credit">
-                <h1 class="logo-wrap">
-                    <a href="/" class="logo"></a>
-                </h1>
-                <p>&copy; 2021 John Doe</p>
-                
-                <p>Powered by <a href="https://hexo.io/" target="_blank">Hexo</a>. Theme by <a href="https://github.com/ppoffice" target="_blank">PPOffice</a></p>
-                
+
+            <!-- ==================== 탭 3: 전체 내역 및 데이터 관리 ==================== -->
+            <div id="tab-history" class="tab-content hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold text-slate-900">전체 혈당 기록 (<span id="totalHistoryCount">0</span>건)</h2>
+                        <div class="flex gap-1.5">
+                            <button onclick="exportCSV()" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg transition">CSV 내보내기</button>
+                        </div>
+                    </div>
+
+                    <!-- 시점별 필터 -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-2 border-b border-slate-100">
+                        <button onclick="setHistoryFilter('전체')" data-hist-tag="전체" class="hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-teal-600 text-white">전체</button>
+                        <button onclick="setHistoryFilter('공복')" data-hist-tag="공복" class="hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">공복</button>
+                        <button onclick="setHistoryFilter('식전')" data-hist-tag="식전" class="hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">식전</button>
+                        <button onclick="setHistoryFilter('식후 2시간')" data-hist-tag="식후 2시간" class="hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">식후 2시간</button>
+                        <button onclick="setHistoryFilter('취침 전')" data-hist-tag="취침 전" class="hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">취침 전</button>
+                    </div>
+
+                    <!-- 날짜별 그룹화된 전체 리스트 -->
+                    <div id="fullHistoryList" class="space-y-4">
+                        <!-- JS로 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 샘플 데이터 / 초기화 도구 -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">데이터 관리</p>
+                        <p class="text-[11px] text-slate-400">현재 브라우저에 안전하게 자동 저장됩니다</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="restoreSampleData()" class="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg border border-teal-200">샘플 복원</button>
+                        <button onclick="confirmClearAll()" class="text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200">전체 삭제</button>
+                    </div>
+                </div>
             </div>
-            <div class="footer-plugins">
-              
-    
 
+        </main>
 
+        <!-- 하단 네비게이션 바 (모바일 앱 스타일 탭바) -->
+        <nav class="fixed bottom-0 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around z-30">
+            <button onclick="switchTab('chart')" id="nav-chart" class="nav-item flex-1 flex flex-col items-center justify-center py-1 text-teal-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                </svg>
+                <span class="text-[11px] font-bold mt-0.5">추이 그래프</span>
+            </button>
+
+            <!-- 중앙 강조 기록 버튼 -->
+            <button onclick="switchTab('record')" id="nav-record" class="nav-item flex-1 flex flex-col items-center justify-center -mt-5">
+                <div class="w-13 h-13 w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 border-4 border-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                </div>
+                <span class="text-[11px] font-bold text-slate-700 mt-1">혈당 입력</span>
+            </button>
+
+            <button onclick="switchTab('history')" id="nav-history" class="nav-item flex-1 flex flex-col items-center justify-center py-1 text-slate-400 hover:text-slate-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                </svg>
+                <span class="text-[11px] font-medium mt-0.5">전체 내역</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== 모달 1: 스마트폰 홈 화면 아이콘 추가 가이드 ==================== -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-[440px] rounded-3xl p-6 shadow-2xl animate-[fadeIn_0.2s_ease-out] max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <!-- 앱 아이콘 미리보기 -->
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-md">
+                        <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">홈 화면에 앱 아이콘 추가</h3>
+                        <p class="text-xs text-slate-500">설치 없이 앱처럼 바로 실행하세요!</p>
+                    </div>
+                </div>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <!-- OS 선택 탭 -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-4">
+                <button onclick="switchOsGuide('ios')" id="os-btn-ios" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition">🍎 아이폰 (Safari)</button>
+                <button onclick="switchOsGuide('android')" id="os-btn-android" class="py-2 rounded-lg text-xs font-semibold text-slate-500 transition">🤖 갤럭시/안드로이드</button>
+            </div>
+
+            <!-- 아이폰 가이드 -->
+            <div id="guide-ios" class="space-y-3 text-xs text-slate-700">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <p class="font-bold text-slate-900">Safari 브라우저로 이 페이지를 엽니다</p>
+                        <p class="text-slate-500 mt-0.5">카카오톡 등에서 열었다면 우측 하단 <b>[다른 브라우저(Safari)로 열기]</b>를 눌러주세요.</p>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">2</span>
+                    <div>
+                        <p class="font-bold text-slate-900">하단 가운데 [공유 버튼 ⬆️] 터치</p>
+                        <p class="text-slate-500 mt-0.5">네모에서 위쪽 화살표가 나오는 아이콘을 누릅니다.</p>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">3</span>
+                    <div>
+                        <p class="font-bold text-slate-900">[홈 화면에 추가 ➕] 선택 후 [추가]</p>
+                        <p class="text-slate-500 mt-0.5">바탕화면에 <b>'혈당노트'</b> 아이콘이 생성되어 일반 앱처럼 실행됩니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 안드로이드 가이드 -->
+            <div id="guide-android" class="hidden space-y-3 text-xs text-slate-700">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <p class="font-bold text-slate-900">Chrome(크롬) 또는 삼성 인터넷으로 열기</p>
+                        <p class="text-slate-500 mt-0.5">웹 브라우저 주소창 우측의 <b>메뉴(⋮ 또는 ≡)</b> 버튼을 누릅니다.</p>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">2</span>
+                    <div>
+                        <p class="font-bold text-slate-900">[홈 화면에 추가] 또는 [앱 설치] 터치</p>
+                        <p class="text-slate-500 mt-0.5">안내 팝업이 뜨면 <b>[추가]</b> 버튼을 눌러 확인합니다.</p>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">3</span>
+                    <div>
+                        <p class="font-bold text-slate-900">홈 화면 아이콘으로 원터치 실행</p>
+                        <p class="text-slate-500 mt-0.5">휴대폰 바탕화면에 생성된 아이콘을 누르면 전체 화면 앱으로 열립니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 현재 주소 복사 버튼 -->
+            <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-2">
+                <button onclick="copyCurrentUrl()" class="w-full py-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 font-bold text-xs transition">
+                    🔗 현재 페이지 주소 복사하기
+                </button>
+                <button onclick="closeInstallModal()" class="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-xs">
+                    확인했습니다
+                </button>
             </div>
         </div>
     </div>
-</footer>
 
+    <!-- ==================== 모달 2: 커스텀 확인/알림 메시지 박스 (alert/confirm 대체) ==================== -->
+    <div id="customDialog" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-[340px] rounded-2xl p-5 shadow-xl text-center">
+            <h4 id="dialogTitle" class="text-base font-bold text-slate-900">안내</h4>
+            <p id="dialogMessage" class="text-xs text-slate-600 mt-2 leading-relaxed"></p>
+            <div id="dialogActions" class="mt-5 flex gap-2 justify-center">
+                <!-- 버튼 동적 생성 -->
+            </div>
+        </div>
     </div>
-    
-    
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+        저장되었습니다
+    </div>
+
     <script>
-    var disqus_shortname = 'hexo-theme-hueman';
-    
-    
-    (function() {
-    var dsq = document.createElement('script');
-    dsq.type = 'text/javascript';
-    dsq.async = true;
-    dsq.src = '//' + disqus_shortname + '.disqus.com/count.js';
-    (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(dsq);
-    })();
+        // ==================== 상태 및 데이터 관리 ====================
+        const STORAGE_KEY = 'blood_sugar_records_v1';
+        let records = [];
+        let chartInstance = null;
+        let currentChartDays = 7;
+        let currentChartTag = '전체';
+        let currentHistoryTag = '전체';
+
+        // 앱 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            updateHeaderDate();
+            loadRecords();
+            resetFormToNow();
+            renderAll();
+        });
+
+        // 상단 오늘 날짜 표시
+        function updateHeaderDate() {
+            const now = new Date();
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const str = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+            document.getElementById('headerDateText').textContent = str;
+        }
+
+        // 로컬 스토리지에서 데이터 로드 (없으면 최근 7일 샘플 데이터 생성)
+        function loadRecords() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    records = JSON.parse(saved);
+                } else {
+                    records = generateSampleData();
+                    saveRecordsToStorage();
+                }
+            } catch (e) {
+                console.error('데이터 로드 오류:', e);
+                records = generateSampleData();
+            }
+        }
+
+        function saveRecordsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) {
+                showToast('저장 공간이 부족하여 저장에 실패했습니다.');
+            }
+        }
+
+        // 최근 7일 현실적인 샘플 데이터 생성 (처음 접속 시 추이 그래프 즉시 확인용)
+        function generateSampleData() {
+            const sample = [];
+            const now = new Date();
+            const patterns = [
+                { dayOffset: 6, time: '07:30', tag: '공복', val: 98, memo: '기상 직후 측정' },
+                { dayOffset: 6, time: '14:10', tag: '식후 2시간', val: 146, memo: '점심 제육볶음' },
+                { dayOffset: 5, time: '07:45', tag: '공복', val: 102, memo: '' },
+                { dayOffset: 5, time: '20:30', tag: '식후 2시간', val: 134, memo: '저녁 샐러드와 닭가슴살' },
+                { dayOffset: 4, time: '07:20', tag: '공복', val: 94, memo: '전날 저녁 산책 효과' },
+                { dayOffset: 4, time: '13:50', tag: '식후 2시간', val: 158, memo: '외식 면 요리' },
+                { dayOffset: 3, time: '07:40', tag: '공복', val: 105, memo: '' },
+                { dayOffset: 3, time: '22:15', tag: '취침 전', val: 112, memo: '컨디션 양호' },
+                { dayOffset: 2, time: '07:30', tag: '공복', val: 92, memo: '물 한 잔 후 측정' },
+                { dayOffset: 2, time: '14:00', tag: '식후 2시간', val: 128, memo: '현미밥 + 30분 걷기' },
+                { dayOffset: 1, time: '07:35', tag: '공복', val: 96, memo: '' },
+                { dayOffset: 1, time: '19:45', tag: '식후 2시간', val: 138, memo: '식단 조절 중' },
+                { dayOffset: 0, time: '07:50', tag: '공복', val: 95, memo: '오늘 아침 공복 혈당' }
+            ];
+
+            patterns.forEach((p, idx) => {
+                const d = new Date(now);
+                d.setDate(now.getDate() - p.dayOffset);
+                const dateStr = formatDateISO(d);
+                sample.push({
+                    id: 'sample_' + idx + '_' + Date.now(),
+                    date: dateStr,
+                    time: p.time,
+                    timestamp: new Date(`${dateStr}T${p.time}`).getTime(),
+                    timing: p.tag,
+                    value: p.val,
+                    memo: p.memo
+                });
+            });
+            return sample;
+        }
+
+        function formatDateISO(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // ==================== 혈당 상태 판정 로직 ====================
+        function getGlucoseStatus(value, timing) {
+            const v = Number(value);
+            if (v < 70) {
+                return { label: '저혈당 주의', color: 'blue', badgeClass: 'bg-blue-100 text-blue-700', dotColor: '#3b82f6' };
+            }
+            // 공복/식전 기준 vs 식후 기준 세분화
+            const isFasting = (timing === '공복' || timing === '식전');
+            if (isFasting) {
+                if (v <= 100) return { label: '정상', color: 'emerald', badgeClass: 'bg-emerald-100 text-emerald-700', dotColor: '#10b981' };
+                if (v <= 125) return { label: '주의 (전단계)', color: 'amber', badgeClass: 'bg-amber-100 text-amber-700', dotColor: '#f59e0b' };
+                return { label: '높음', color: 'rose', badgeClass: 'bg-rose-100 text-rose-700', dotColor: '#f43f5e' };
+            } else {
+                if (v <= 140) return { label: '정상', color: 'emerald', badgeClass: 'bg-emerald-100 text-emerald-700', dotColor: '#10b981' };
+                if (v <= 180) return { label: '주의', color: 'amber', badgeClass: 'bg-amber-100 text-amber-700', dotColor: '#f59e0b' };
+                return { label: '높음', color: 'rose', badgeClass: 'bg-rose-100 text-rose-700', dotColor: '#f43f5e' };
+            }
+        }
+
+        // ==================== UI 렌더링 통합 ====================
+        function renderAll() {
+            // 최신순 정렬
+            records.sort((a, b) => b.timestamp - a.timestamp);
+            updateKPIs();
+            renderChart();
+            renderRecentPreview();
+            renderFullHistory();
+        }
+
+        // 상단 KPI 카드 업데이트
+        function updateKPIs() {
+            const latestValEl = document.getElementById('kpiLatestValue');
+            const latestTagEl = document.getElementById('kpiLatestTag');
+            const avgValEl = document.getElementById('kpiAvgValue');
+            const avgCountEl = document.getElementById('kpiAvgCount');
+            const inRangeEl = document.getElementById('kpiInRangeValue');
+
+            if (records.length === 0) {
+                latestValEl.textContent = '--';
+                latestTagEl.textContent = '기록 없음';
+                latestTagEl.className = 'mt-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500';
+                avgValEl.textContent = '--';
+                avgCountEl.textContent = '총 0회 측정';
+                inRangeEl.textContent = '--';
+                return;
+            }
+
+            // 1. 최근 측정
+            const latest = records[0];
+            const status = getGlucoseStatus(latest.value, latest.timing);
+            latestValEl.textContent = latest.value;
+            latestTagEl.textContent = `${latest.timing} · ${status.label}`;
+            latestTagEl.className = `mt-1 inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${status.badgeClass}`;
+
+            // 2. 7일 평균 & 정상 범위율
+            const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+            const recent7 = records.filter(r => r.timestamp >= sevenDaysAgo);
+            const targetList = recent7.length > 0 ? recent7 : records;
+
+            const sum = targetList.reduce((acc, cur) => acc + Number(cur.value), 0);
+            const avg = Math.round(sum / targetList.length);
+            avgValEl.textContent = avg;
+            avgCountEl.textContent = recent7.length > 0 ? `최근 7일 (${recent7.length}회)` : `전체 (${records.length}회)`;
+
+            const inRangeCount = targetList.filter(r => {
+                const st = getGlucoseStatus(r.value, r.timing);
+                return st.label === '정상';
+            }).length;
+            const rate = Math.round((inRangeCount / targetList.length) * 100);
+            inRangeEl.textContent = rate;
+        }
+
+        // ==================== 추이 그래프 (Chart.js) ====================
+        function setChartDays(days) {
+            currentChartDays = days;
+            [7, 30, 0].forEach(d => {
+                const btn = document.getElementById(`btn-days-${d}`);
+                if (d === days) {
+                    btn.className = 'px-2.5 py-1 rounded-lg bg-white text-teal-700 shadow-xs transition';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition';
+                }
+            });
+            renderChart();
+        }
+
+        function setChartTag(tag) {
+            currentChartTag = tag;
+            document.querySelectorAll('.chart-tag-btn').forEach(btn => {
+                if (btn.dataset.chartTag === tag) {
+                    btn.className = 'chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-teal-600 text-white transition';
+                } else {
+                    btn.className = 'chart-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                }
+            });
+            renderChart();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('glucoseChart').getContext('2d');
+            const emptyMsg = document.getElementById('emptyChartMessage');
+
+            // 필터링 및 시간 오름차순 정렬
+            let filtered = [...records];
+            if (currentChartDays > 0) {
+                const cutoff = Date.now() - (currentChartDays * 24 * 60 * 60 * 1000);
+                filtered = filtered.filter(r => r.timestamp >= cutoff);
+            }
+            if (currentChartTag !== '전체') {
+                filtered = filtered.filter(r => r.timing === currentChartTag);
+            }
+            filtered.sort((a, b) => a.timestamp - b.timestamp);
+
+            if (filtered.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                if (chartInstance) {
+                    chartInstance.destroy();
+                    chartInstance = null;
+                }
+                return;
+            } else {
+                emptyMsg.classList.add('hidden');
+            }
+
+            const labels = filtered.map(r => {
+                const parts = r.date.split('-');
+                return `${Number(parts[1])}/${Number(parts[2])} ${r.time}`;
+            });
+            const values = filtered.map(r => r.value);
+            const pointColors = filtered.map(r => getGlucoseStatus(r.value, r.timing).dotColor);
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            // 목표 범위 밴드(70~140)를 그리는 커스텀 플러그인
+            const targetBandPlugin = {
+                id: 'targetBand',
+                beforeDatasetsDraw(chart) {
+                    const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+                    if (!y) return;
+                    const yTop = y.getPixelForValue(140);
+                    const yBottom = y.getPixelForValue(70);
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+                    ctx.fillRect(left, yTop, right - left, yBottom - yTop);
+                    
+                    // 기준선 점선
+                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+                    ctx.setLineDash([4, 4]);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(left, yTop);
+                    ctx.lineTo(right, yTop);
+                    ctx.moveTo(left, yBottom);
+                    ctx.lineTo(right, yBottom);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            };
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '혈당 (mg/dL)',
+                        data: values,
+                        borderColor: '#0d9488',
+                        borderWidth: 2.5,
+                        tension: 0.32,
+                        fill: true,
+                        backgroundColor: 'rgba(13, 148, 136, 0.07)',
+                        pointBackgroundColor: pointColors,
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5.5,
+                        pointHoverRadius: 7.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                            padding: 10,
+                            cornerRadius: 10,
+                            titleFont: { size: 11, family: 'Noto Sans KR' },
+                            bodyFont: { size: 13, weight: 'bold', family: 'Inter' },
+                            callbacks: {
+                                label: function(context) {
+                                    const item = filtered[context.dataIndex];
+                                    const st = getGlucoseStatus(item.value, item.timing);
+                                    return ` ${item.value} mg/dL (${item.timing} · ${st.label})`;
+                                },
+                                afterLabel: function(context) {
+                                    const item = filtered[context.dataIndex];
+                                    return item.memo ? ` 메모: ${item.memo}` : '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 5,
+                                font: { size: 10, family: 'Inter' },
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            suggestedMin: 60,
+                            suggestedMax: 180,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { size: 10, family: 'Inter' },
+                                color: '#94a3b8'
+                            }
+                        }
+                    }
+                },
+                plugins: [targetBandPlugin]
+            });
+        }
+
+        // ==================== 기록 리스트 렌더링 ====================
+        function renderRecentPreview() {
+            const container = document.getElementById('recentPreviewList');
+            const top3 = records.slice(0, 3);
+            if (top3.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">아직 기록된 혈당이 없습니다.</p>`;
+                return;
+            }
+            container.innerHTML = top3.map(r => createRecordCardHTML(r, false)).join('');
+        }
+
+        function setHistoryFilter(tag) {
+            currentHistoryTag = tag;
+            document.querySelectorAll('.hist-tag-btn').forEach(btn => {
+                if (btn.dataset.histTag === tag) {
+                    btn.className = 'hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-semibold bg-teal-600 text-white';
+                } else {
+                    btn.className = 'hist-tag-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600';
+                }
+            });
+            renderFullHistory();
+        }
+
+        function renderFullHistory() {
+            const container = document.getElementById('fullHistoryList');
+            const countEl = document.getElementById('totalHistoryCount');
+
+            let list = [...records];
+            if (currentHistoryTag !== '전체') {
+                list = list.filter(r => r.timing === currentHistoryTag);
+            }
+            countEl.textContent = list.length;
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">표시할 혈당 기록이 없습니다.</div>`;
+                return;
+            }
+
+            // 날짜별 그룹화
+            const grouped = {};
+            list.forEach(r => {
+                if (!grouped[r.date]) grouped[r.date] = [];
+                grouped[r.date].push(r);
+            });
+
+            let html = '';
+            Object.keys(grouped).sort((a, b) => b.localeCompare(a)).forEach(dateStr => {
+                const items = grouped[dateStr];
+                const dObj = new Date(dateStr + 'T00:00:00');
+                const days = ['일', '월', '화', '수', '목', '금', '토'];
+                const label = `${dObj.getMonth() + 1}월 ${dObj.getDate()}일 (${days[dObj.getDay()]})`;
+
+                html += `
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 mb-2 flex items-center gap-2">
+                            <span>${label}</span>
+                            <div class="h-px bg-slate-100 flex-1"></div>
+                        </div>
+                        <div class="space-y-2">
+                            ${items.map(item => createRecordCardHTML(item, true)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function createRecordCardHTML(r, showActions) {
+            const st = getGlucoseStatus(r.value, r.timing);
+            const parts = r.date.split('-');
+            const shortDate = `${Number(parts[1])}/${Number(parts[2])}`;
+
+            return `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 hover:bg-slate-50 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-white border border-slate-200/80 flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                            <span class="font-num text-base font-extrabold text-slate-900 leading-none">${r.value}</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">mg/dL</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-bold text-slate-800">${r.timing}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5 font-num">${shortDate} ${r.time} ${r.memo ? '· ' + escapeHtml(r.memo) : ''}</p>
+                        </div>
+                    </div>
+                    ${showActions ? `
+                    <div class="flex items-center gap-1 shrink-0 ml-2">
+                        <button onclick="startEditRecord('${r.id}')" class="p-2 text-slate-400 hover:text-teal-600 rounded-lg" title="수정">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        </button>
+                        <button onclick="confirmDeleteRecord('${r.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg" title="삭제">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // ==================== 입력 폼 인터랙션 ====================
+        function resetFormToNow() {
+            const now = new Date();
+            document.getElementById('recordDate').value = formatDateISO(now);
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('recordTime').value = `${hh}:${mm}`;
+            
+            // 시간대에 따라 추천 시점 자동 선택
+            const hour = now.getHours();
+            if (hour >= 5 && hour <= 9) selectTimingTag('공복');
+            else if (hour >= 13 && hour <= 15) selectTimingTag('식후 2시간');
+            else if (hour >= 21 || hour <= 1) selectTimingTag('취침 전');
+        }
+
+        function selectTimingTag(tag) {
+            document.getElementById('selectedTiming').value = tag;
+            document.querySelectorAll('.timing-btn').forEach(btn => {
+                if (btn.dataset.tag === tag) {
+                    btn.className = 'timing-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 border-teal-600 bg-teal-50 text-teal-700 transition';
+                } else {
+                    btn.className = 'timing-btn py-2.5 px-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+                }
+            });
+            updateLiveStatusPreview();
+        }
+
+        function adjustGlucose(delta) {
+            const input = document.getElementById('glucoseValue');
+            let current = parseInt(input.value, 10);
+            if (isNaN(current)) current = 100;
+            const next = Math.min(600, Math.max(20, current + delta));
+            input.value = next;
+            updateLiveStatusPreview();
+        }
+
+        function updateLiveStatusPreview() {
+            const val = parseInt(document.getElementById('glucoseValue').value, 10);
+            const timing = document.getElementById('selectedTiming').value;
+            const badge = document.getElementById('liveStatusBadge');
+
+            if (isNaN(val) || val <= 0) {
+                badge.textContent = '수치를 입력하세요';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                return;
+            }
+            const st = getGlucoseStatus(val, timing);
+            badge.textContent = `${timing} 기준 · ${st.label}`;
+            badge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${st.badgeClass}`;
+        }
+
+        function appendMemo(text) {
+            const input = document.getElementById('recordMemo');
+            if (!input.value.trim()) {
+                input.value = text;
+            } else if (!input.value.includes(text)) {
+                input.value = `${input.value.trim()}, ${text}`;
+            }
+        }
+
+        function handleSaveRecord(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editRecordId').value;
+            const value = parseInt(document.getElementById('glucoseValue').value, 10);
+            const timing = document.getElementById('selectedTiming').value;
+            const date = document.getElementById('recordDate').value;
+            const time = document.getElementById('recordTime').value;
+            const memo = document.getElementById('recordMemo').value.trim();
+
+            if (isNaN(value) || value < 20 || value > 600) {
+                showToast('올바른 혈당 수치(20~600)를 입력해주세요.');
+                return;
+            }
+
+            const timestamp = new Date(`${date}T${time}`).getTime();
+
+            if (editId) {
+                const idx = records.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    records[idx] = { ...records[idx], value, timing, date, time, timestamp, memo };
+                }
+                showToast('기록이 수정되었습니다.');
+            } else {
+                records.unshift({
+                    id: 'rec_' + Date.now(),
+                    value,
+                    timing,
+                    date,
+                    time,
+                    timestamp,
+                    memo
+                });
+                showToast('오늘의 혈당이 저장되었습니다!');
+            }
+
+            saveRecordsToStorage();
+            cancelEdit();
+            renderAll();
+            switchTab('chart');
+        }
+
+        function startEditRecord(id) {
+            const target = records.find(r => r.id === id);
+            if (!target) return;
+
+            document.getElementById('editRecordId').value = target.id;
+            document.getElementById('formTitle').textContent = '혈당 기록 수정하기';
+            document.getElementById('glucoseValue').value = target.value;
+            selectTimingTag(target.timing);
+            document.getElementById('recordDate').value = target.date;
+            document.getElementById('recordTime').value = target.time;
+            document.getElementById('recordMemo').value = target.memo || '';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            updateLiveStatusPreview();
+
+            switchTab('record');
+        }
+
+        function cancelEdit() {
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('formTitle').textContent = '새 혈당 기록하기';
+            document.getElementById('glucoseValue').value = '';
+            document.getElementById('recordMemo').value = '';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            updateLiveStatusPreview();
+            resetFormToNow();
+        }
+
+        function confirmDeleteRecord(id) {
+            openDialog('기록 삭제', '선택한 혈당 기록을 삭제할까요?', [
+                { text: '취소', class: 'flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs', onClick: closeDialog },
+                { text: '삭제', class: 'flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs', onClick: () => {
+                    records = records.filter(r => r.id !== id);
+                    saveRecordsToStorage();
+                    renderAll();
+                    closeDialog();
+                    showToast('기록이 삭제되었습니다.');
+                }}
+            ]);
+        }
+
+        // ==================== 내비게이션 및 모달 제어 ====================
+        function switchTab(tabName) {
+            ['chart', 'record', 'history'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (t === tabName) {
+                    el.classList.remove('hidden');
+                    if (t !== 'record') {
+                        nav.classList.remove('text-slate-400');
+                        nav.classList.add('text-teal-600');
+                    }
+                } else {
+                    el.classList.add('hidden');
+                    if (t !== 'record') {
+                        nav.classList.remove('text-teal-600');
+                        nav.classList.add('text-slate-400');
+                    }
+                }
+            });
+
+            if (tabName === 'chart') {
+                setTimeout(() => renderChart(), 50);
+            } else if (tabName === 'record' && !document.getElementById('editRecordId').value) {
+                resetFormToNow();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 홈 화면 추가 안내 모달
+        function openInstallModal() {
+            // 접속 기기 OS 자동 감지
+            const ua = navigator.userAgent.toLowerCase();
+            if (/android/.test(ua)) {
+                switchOsGuide('android');
+            } else {
+                switchOsGuide('ios');
+            }
+            document.getElementById('installModal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installModal').classList.add('hidden');
+        }
+
+        function switchOsGuide(os) {
+            const iosGuide = document.getElementById('guide-ios');
+            const andGuide = document.getElementById('guide-android');
+            const iosBtn = document.getElementById('os-btn-ios');
+            const andBtn = document.getElementById('os-btn-android');
+
+            if (os === 'ios') {
+                iosGuide.classList.remove('hidden');
+                andGuide.classList.add('hidden');
+                iosBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
+                andBtn.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 transition';
+            } else {
+                iosGuide.classList.add('hidden');
+                andGuide.classList.remove('hidden');
+                andBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
+                iosBtn.className = 'py-2 rounded-lg text-xs font-semibold text-slate-500 transition';
+            }
+        }
+
+        function copyCurrentUrl() {
+            const tempInput = document.createElement('input');
+            tempInput.value = window.location.href;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('페이지 주소가 복사되었습니다!');
+            } catch (err) {
+                showToast('주소창의 링크를 복사해 주세요.');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // CSV 내보내기 및 데이터 관리
+        function exportCSV() {
+            if (records.length === 0) {
+                showToast('내보낼 기록이 없습니다.');
+                return;
+            }
+            let csv = '\uFEFF날짜,시간,측정시점,혈당(mg/dL),상태,메모\n';
+            records.forEach(r => {
+                const st = getGlucoseStatus(r.value, r.timing).label;
+                const safeMemo = (r.memo || '').replace(/"/g, '""');
+                csv += `${r.date},${r.time},${r.timing},${r.value},${st},"${safeMemo}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `혈당기록_${formatDateISO(new Date())}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV 파일로 다운로드되었습니다.');
+        }
+
+        function restoreSampleData() {
+            openDialog('샘플 데이터 복원', '최근 7일 예시 혈당 데이터를 다시 불러올까요? (기존 데이터는 유지됩니다)', [
+                { text: '취소', class: 'flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs', onClick: closeDialog },
+                { text: '불러오기', class: 'flex-1 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-xs', onClick: () => {
+                    records = [...generateSampleData(), ...records];
+                    saveRecordsToStorage();
+                    renderAll();
+                    closeDialog();
+                    showToast('샘플 데이터가 추가되었습니다.');
+                }}
+            ]);
+        }
+
+        function confirmClearAll() {
+            openDialog('전체 데이터 삭제', '저장된 모든 혈당 기록을 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.', [
+                { text: '취소', class: 'flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs', onClick: closeDialog },
+                { text: '모두 삭제', class: 'flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs', onClick: () => {
+                    records = [];
+                    saveRecordsToStorage();
+                    renderAll();
+                    closeDialog();
+                    showToast('모든 기록이 초기화되었습니다.');
+                }}
+            ]);
+        }
+
+        // 커스텀 다이얼로그 및 토스트
+        function openDialog(title, message, buttons) {
+            document.getElementById('dialogTitle').textContent = title;
+            document.getElementById('dialogMessage').textContent = message;
+            const actions = document.getElementById('dialogActions');
+            actions.innerHTML = '';
+            buttons.forEach(b => {
+                const btn = document.createElement('button');
+                btn.textContent = b.text;
+                btn.className = b.class;
+                btn.onclick = b.onClick;
+                actions.appendChild(btn);
+            });
+            document.getElementById('customDialog').classList.remove('hidden');
+        }
+
+        function closeDialog() {
+            document.getElementById('customDialog').classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
     </script>
-
-
-
-
-
-    
-        
-<script src="/libs/lightgallery/js/lightgallery.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-thumbnail.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-pager.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-autoplay.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-fullscreen.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-zoom.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-hash.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-share.min.js"></script>
-
-        
-<script src="/libs/lightgallery/js/lg-video.min.js"></script>
-
-    
-    
-        
-<script src="/libs/justified-gallery/jquery.justifiedGallery.min.js"></script>
-
-    
-    
-
-    
-    
-    
-
-
-
-<!-- Custom Scripts -->
-
-<script src="/js/main.js"></script>
-
-
 </body>
 </html>
